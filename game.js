@@ -48,14 +48,20 @@ $('sound').onclick=()=>{state.sound=!state.sound;soundIcon();save();play([830,83
 const stage=()=>levels[state.stage],found=()=>state.found[state.stage],num=i=>'第'+countCN[i]+'關',collected=()=>state.found.filter(f=>f.length===5).length;
 function notice(msg,ms=1500){clearTimeout(messageTimer);$('notice').textContent=msg;messageTimer=setTimeout(()=>$('notice').textContent='',ms)}
 function clearHint(){clearTimeout(hintTimer);ring?.remove();ring=null}
-function cutout(i,target){
- const path=target[5];
- if(path){
- const [x,y,w,h]=target[6];
- return '<svg viewBox="'+[x-1,y-1,w+2,h+2].join(' ')+'" aria-hidden="true"><defs><clipPath id="shape'+i+'"><polygon points="'+path+'"/></clipPath></defs><image href="'+asset(stage()[1])+'" width="768" height="512" preserveAspectRatio="none" clip-path="url(#shape'+i+')"/></svg>'
+function cutout(i){
+ // Each later scene has four illustrated objects, ordered like its target list.
+ // The duck and all three opening scenes still use the original sheet.
+ let x,y,w,h,src,sw,sh;
+ if(state.stage>=3 && i>0){
+  const n=(state.stage-3)*4+i-1,cell=192,cols=12;
+  x=(n%cols)*cell; y=Math.floor(n/cols)*cell;
+  w=h=cell; src=asset('clues-v2'); sw=cols*cell; sh=5*cell;
+ }else{
+  const box=(clips[state.stage]||clips[0])[i];
+  x=box[0]; y=box[1]; w=box[2]-x; h=box[3]-y;
+  src=asset('items'); sw=1774; sh=887;
  }
- const [x,y,a,b]=(clips[state.stage]||clips[0])[i];
- return '<svg viewBox="'+[x,y,a-x,b-y].join(' ')+'" aria-hidden="true"><defs><clipPath id="piece'+i+'"><rect x="'+x+'" y="'+y+'" width="'+(a-x)+'" height="'+(b-y)+'"/></clipPath></defs><image clip-path="url(#piece'+i+')" href="items.webp" width="1774" height="887"/></svg>'
+ return '<svg viewBox="'+[x,y,w,h].join(' ')+'" aria-hidden="true"><defs><clipPath id="piece'+i+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/></clipPath></defs><image clip-path="url(#piece'+i+')" href="'+src+'" width="'+sw+'" height="'+sh+'"/></svg>'
 }
 function duckHTML(l){
  if(!l[1].startsWith('hk'))return '';
@@ -66,7 +72,7 @@ function render(){
  $('total').textContent=collected()+' / '+total;
 
  let f=found();$('bar').style.width=f.length*20+'%';$('count').textContent=f.length+' / 5';
- $('list').innerHTML=stage()[3].map((target,i)=>'<div class="item '+(f.includes(i)?'found':'')+'" aria-label="'+target[0]+(f.includes(i)?'已找到':'未找到')+'"><div class="object">'+cutout(i,target)+'</div>'+target[0]+'<i class="tick">'+svg('tick')+'</i></div>').join('');
+ $('list').innerHTML=stage()[3].map((target,i)=>'<div class="item '+(f.includes(i)?'found':'')+'" aria-label="'+target[0]+(f.includes(i)?'已找到':'未找到')+'"><div class="object">'+cutout(i)+'</div>'+target[0]+'<i class="tick">'+svg('tick')+'</i></div>').join('');
  $('marks').replaceChildren();
  for(let n of f){let [,x,y,w,h]=stage()[3][n];const dot=spot('mark',x,y,w*1.12,h*1.12);dot.innerHTML=ico('tick')}
  $('hint').innerHTML=f.length===5?ico('camera')+'查看成果':ico('bulb')+'給我提示';
