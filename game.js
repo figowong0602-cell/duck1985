@@ -49,8 +49,9 @@ const stage=()=>levels[state.stage],found=()=>state.found[state.stage],num=i=>'�
 function notice(msg,ms=1500){clearTimeout(messageTimer);$('notice').textContent=msg;messageTimer=setTimeout(()=>$('notice').textContent='',ms)}
 function clearHint(){clearTimeout(hintTimer);ring?.remove();ring=null}
 function cutout(i){
+ if(i===0)return duckIcon();
  // Each later scene has four illustrated objects, ordered like its target list.
- // The duck and all three opening scenes still use the original sheet.
+ // The opening scenes keep their original object cards.
  let x,y,w,h,src,sw,sh;
  if(state.stage>=3 && i>0){
   const n=(state.stage-3)*4+i-1,cell=192,cols=12;
@@ -63,10 +64,35 @@ function cutout(i){
  }
  return '<svg viewBox="'+[x,y,w,h].join(' ')+'" aria-hidden="true"><defs><clipPath id="piece'+i+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/></clipPath></defs><image clip-path="url(#piece'+i+')" href="'+src+'" width="'+sw+'" height="'+sh+'"/></svg>'
 }
-function duckHTML(l){
- if(!l[1].startsWith('hk'))return '';
- const [,x,y,w,h,,,flip]=l[3][0];
- return '<svg style="position:absolute;top:'+((y-h/2)/10.24)+'%;left:'+((x-w/2)/15.36)+'%;width:'+w/15.36+'%;height:'+h/10.24+'%;transform:scaleX('+(flip?-1:1)+')" viewBox="81 44 227 243" overflow="hidden"><image href="items.webp" width="1774" height="887"/></svg>'
+// Hand-painted green checked hat sprites. Positions are in the 1536 × 1024 scene.
+function duckIcon(){
+ return '<svg viewBox="0 0 488 540" aria-hidden="true"><image href="'+asset('hat')+'" width="488" height="540"/></svg>'
+}
+function duckHTML(l,slot="play"){
+ const [,cx,cy,w,h,,,right]=l[3][0],file=l[1];
+ // Three early illustrations include the old character in the scenery.
+ // Restore only the small area behind the new character, leaving the props in front.
+ const inset={
+ cafe:[286,205,143,'<path fill="#704931" d="M239 175Q241 154 261 154 Q287 154 288 198L307 209 342 185Q354 197 347 233L333 250 249 247 244 223 248 200 221 198 217 187Z"/><path fill="#bc8446" d="M244 244L347 245 338 257 247 257Z"/><path fill="#ecdbc5" d="M258 256L324 255 314 271 258 271Z"/><path d="M258 265L330 262" stroke="#a97942" stroke-width="3"/>'],
+ tram:[284,222,201,'<path fill="#754331" d="M193 167L231 153Q230 146 270 134L301 152 301 228 341 233 368 224 369 278 357 292 216 299Q205 264 243 218L251 185 195 186Z"/><path fill="#4b5e20" d="M274 146L302 142 309 190 288 219Z"/><path fill="#552c16" d="M214 262L250 215 277 222 362 267 363 291 214 299Z"/><path d="M218 222L258 220" stroke="#e4ac78" stroke-width="6"/>'],
+ store:[284,212,212,'<path fill="#644029" d="M194 150L235 130Q267 100 299 134L295 210 334 225 363 209Q383 251 337 291L310 308 249 293 216 257 234 221 237 200 253 197 251 166 194 166Z"/><path fill="#4e301f" d="M224 257L260 264 350 278 325 311 244 311 248 295Z"/>']
+ }[file];
+ const opening=!!inset;
+ const [x,y,sz,back]=inset||[285,216,Math.max(w,h)*3.34,''];
+ const side=opening||['hk4','hk6','hk8','hk10','hk12','hk14','hk16','hk17'].includes(file);
+ const sprite=asset(side?'side':'hat');
+ const ww=sz*488/540;
+ const placement='<image href="'+sprite+'" x="'+(-ww/2)+'" y="'+(-sz/2)+'" width="'+ww+'" height="'+sz+'" transform="translate('+x+' '+y+') scale('+(right?1:-1)+' 1)"/>';
+ const cut=file==='tram';
+ const mask=cut?'<defs><clipPath id="basket-'+slot+'"><path d="M0 0H570V277L354 291 241 298 0 301Z"/></clipPath></defs>':'';
+ const crop=cut?' clip-path="url(#basket-'+slot+')"':'';
+ const repairId='underlay-'+slot;
+ const repair=opening?'<defs><filter id="'+repairId+'" x="-18%" y="-18%" width="136%" height="136%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3.1"/></filter></defs><g filter="url(#'+repairId+')">'+back+'</g>':'';
+ const shade='<ellipse fill="#3c2318" opacity=".31" cx="'+x+'" cy="'+(y+sz*.462)+'" rx="'+sz*.24+'" ry="'+sz*.038+'"/>';
+ return '<svg class="duck-layer" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" aria-hidden="true" viewBox="0 0 1536 1024"><g transform="translate('+(cx-95)+' '+(cy-72)+') scale(.333333333)">'+mask+'<g'+crop+'>'+repair+shade+placement+'</g></g></svg>';
+}
+function souvenir(){
+ return '<div class="print"><svg viewBox="0 0 900 545" style="display:block;width:100%" role="img" aria-label="戴綠白格仔漁夫帽的小白鴨和婆婆的相機，身後是維港煙花"><image href="'+asset('hk18')+'" width="900" height="600"/><path fill="#8e4f2a" d="M0 423H900V545H0Z"/><path fill="#e8b475" d="M0 423H900V511H0Z"/><path stroke="#99623b" stroke-width="4" d="M0 480H900M0 510H900M0 522H900"/><ellipse cx="688" cy="473" rx="139" ry="19" fill="#40291d" opacity=".4"/><image href="'+asset('hat')+'" x="0" y="0" width="379" height="420" transform="translate(869 66) scale(-1 1)"/><ellipse cx="419" cy="477" rx="125" ry="14" fill="#40291d" opacity=".4"/><defs><clipPath id="vintage-camera"><rect x="289" y="250" width="248" height="248"/></clipPath></defs><g clip-path="url(#vintage-camera)"><image x="-2439" y="-742" href="'+asset('clues-v2')+'" width="2976" height="1240"/></g></svg></div>'
 }
 function render(){
  $('total').textContent=collected()+' / '+total;
@@ -180,7 +206,7 @@ function album(group=Math.floor(state.stage/6)){
  const cards=levels.map(([name,file],i)=>{
  if(Math.floor(i/6)!==group)return '';
  let done=state.found[i].length===5;
- return '<button class="picture '+(i===state.stage?'current':'')+'" data-level="'+i+'"><img src="'+file+'-sm.webp" alt=""><strong>'+name+'</strong><small>'+num(i)+' ‧ '+(done?'已完成':state.found[i].length+' / 5')+'</small>'+(done?ico('tick'):'')+'</button>'
+ return '<button class="picture '+(i===state.stage?'current':'')+'" data-level="'+i+'"><span class="photo-mini"><img src="'+asset(file+'-sm')+'" alt="">'+duckHTML(levels[i],'album')+'</span><strong>'+name+'</strong><small>'+num(i)+' ‧ '+(done?'已完成':state.found[i].length+' / 5')+'</small>'+(done?ico('tick'):'')+'</button>'
  }).join('');
  openCard('香港 ‧ 1985','我的相簿','<p>已收集 '+visited+' / 18 張照片，選擇場景開始尋寶。</p><div class="chapters">'+tabs+'</div><div class="photos">'+cards+'</div>'+(visited===total?'<button class="primary" id="end">重溫結局</button>':'')+'<button class="secondary" id="reset">重新開始本關</button>');
  document.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>album(+b.dataset.group));
@@ -195,15 +221,15 @@ function confirmReset(all){
 }
 function finish(){
  const next=levels.map((_,k)=>(state.stage+k+1)%total).find(i=>state.found[i].length<5);
- openCard('相簿 ‧ '+collected()+' / 18','找齊五樣了！','<div class="print"><div class="snapshot"><img src="'+asset(stage()[1])+'" alt="'+stage()[0]+'">'+duckHTML(stage())+'</div></div><p>「'+stage()[0]+'」已收入相簿。</p><button class="primary" id="next">'+(next==null?'看看故事結局':'前往'+levels[next][0])+'</button><button class="secondary" id="again">再玩本關</button>');
+ openCard('相簿 ‧ '+collected()+' / 18','找齊五樣了！','<div class="print"><div class="snapshot"><img src="'+asset(stage()[1])+'" alt="'+stage()[0]+'">'+duckHTML(stage(),'result')+'</div></div><p>「'+stage()[0]+'」已收入相簿。</p><button class="primary" id="next">'+(next==null?'看看故事結局':'前往'+levels[next][0])+'</button><button class="secondary" id="again">再玩本關</button>');
  $('next').onclick=()=>next==null?ending():go(next);$('again').onclick=()=>{state.found[state.stage]=[];go(state.stage)}
 }
 function ending(){
- openCard('香港尋寶記 ‧ 完','相片背後的秘密','<img class="print" src="cover.webp" alt="小白鴨和舊相機" style="aspect-ratio:1.7;object-fit:cover;object-position:bottom"><p>我把十八張照片翻過來，竟然拼出了一幅地圖！沿着小路走到街角，婆婆正站在門前。</p><p>「婆婆，你小時候也喜歡吃蛋撻嗎？」</p><p>婆婆笑着打開紙袋，裏面躺着兩個熱騰騰的蛋撻。</p><button class="primary" id="memories">查看相簿</button><button class="secondary" id="restart">再玩一次</button>');
+ openCard('香港尋寶記 ‧ 完','相片背後的秘密',souvenir()+'<p>我把十八張照片翻過來，竟然拼出了一幅地圖！沿着小路走到街角，婆婆正站在門前。</p><p>「婆婆，你小時候也喜歡吃蛋撻嗎？」</p><p>婆婆笑着打開紙袋，裏面躺着兩個熱騰騰的蛋撻。</p><button class="primary" id="memories">查看相簿</button><button class="secondary" id="restart">再玩一次</button>');
  $('memories').onclick=()=>album();$('restart').onclick=()=>confirmReset(true)
 }
 $('help').onclick=()=>{
- openCard('小鴨子工作室','怎樣尋寶？','<p>小白鴨帶着婆婆的舊相機回到一九八五年。陪牠拍下十八張照片，找到回家的路吧！</p>'+[['search','依照五張小圖，在大圖中點選相應物件。不限時間，找錯也不扣分。'],['plus','用雙指、滾輪或加減鍵縮放，放大後拖動圖畫。按中間的按鈕還原全圖。'],['bulb','按「給我提示」，留意圖中閃動的黃圈。'],['album','找齊五樣便可收集一張照片。按關卡名稱或相簿即可選關或重玩，進度保存在此瀏覽器。']].map(([ic,text])=>'<div class="rules">'+ico(ic)+text+'</div>').join('')+'<button class="primary" id="start">繼續尋寶</button>');
+ openCard('小鴨子工作室','怎樣尋寶？','<p>小白鴨戴着綠白格仔漁夫帽，帶着婆婆的舊相機回到一九八五年。陪牠拍下十八張照片，找到回家的路吧！</p>'+[['search','依照五張小圖，在大圖中點選相應物件。不限時間，找錯也不扣分。'],['plus','用雙指、滾輪或加減鍵縮放，放大後拖動圖畫。按中間的按鈕還原全圖。'],['bulb','按「給我提示」，留意圖中閃動的黃圈。'],['album','找齊五樣便可收集一張照片。按關卡名稱或相簿即可選關或重玩，進度保存在此瀏覽器。']].map(([ic,text])=>'<div class="rules">'+ico(ic)+text+'</div>').join('')+'<button class="primary" id="start">繼續尋寶</button>');
  $('start').onclick=()=>{modal.close();play([830,830])}
 };
 load(state.stage);
